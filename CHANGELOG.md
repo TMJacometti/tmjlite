@@ -11,6 +11,25 @@ versão do engine em que saiu.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-22
+
+### Segurança
+- Atualizado o mínimo de `serde_json` para 1.0.157 na engine, FFI, Studio e driver Rust para corrigir RUSTSEC-2026-0649, RUSTSEC-2026-0650 e RUSTSEC-2026-0659. O driver Rust passa a exigir Rust 1.71.
+
+### Adicionado
+- API Rust SharedSession com identidade independente de thread, prazo de transação, espera pelo escritor, cancelamento por ID e rollback ao descartar.
+- Métricas de escrita, pressão opcional do WAL e janela configurável de group commit.
+
+### Corrigido
+- Após um checkpoint, o rollback volta a truncar o WAL na posição da geração atual. Antes, páginas descartadas podiam reaparecer ao reabrir o arquivo após outro commit e uma queda.
+- Se a gravação de um bloco falhar, o pager bloqueia novos commits até desfazer a escrita ou reabrir o arquivo. Um erro de flush em autocommit no SharedDb requer reabertura.
+- SQL preparado em SharedDb segue as regras de transação e VACUUM do SQL comum. Leitores externos acessam snapshots sem disputar o slot da transação.
+
+### Desempenho
+- O líder do group commit confere se o checkpoint já assumiu a sincronização do WAL durante a janela de agrupamento. O recurso opcional `write-timing` mede fila, posse, durabilidade, sync e checkpoint por thread.
+- Inserções em folhas com espaço movem apenas o trecho necessário. O escritor acompanha páginas alteradas, usa segunda chance no cache e reaproveita páginas residentes no checkpoint.
+- Agrupamento de frames, índice compartilhado por partições, I/O posicional em Unix, reuso de catálogo e arquivos e descarte seletivo de cache. [Comparação e limites](docs/engine/REVISAO_ENGINE_20261222.md).
+
 ## [0.6.3] - 2026-11-25
 
 Só distribuição: nenhuma mudança no engine, no CLI ou nos drivers.
