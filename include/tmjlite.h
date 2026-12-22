@@ -278,6 +278,10 @@ TmjResult *tmjlite_query_shared(const TmjSharedDb *db, const char *sql);
  * integer, float, bool, null) and no SQL escaping is needed. NULL or ""
  * means no parameters. One TmjStmt works with both handle kinds.
  *
+ * JSON has no infinity or NaN. Pass them as an object (0.7.1+):
+ *   {"$float": "inf"}   {"$float": "-inf"}   {"$float": "nan"}
+ * Any other object in the array is an error.
+ *
  *   TmjStmt *st = tmjlite_prepare(db, "UPDATE rs SET samples = ? WHERE ns = ? AND k = ?;");
  *   tmjlite_stmt_exec(db, st, "[14, \"ns3\", \"Deployment\"]");
  *   tmjlite_stmt_free(st);
@@ -380,9 +384,9 @@ void tmjlite_cursor_close(TmjCursor *c);
  * The pointer stays valid for this thread until its next call. */
 const char *tmjlite_errmsg_shared(const TmjSharedDb *db);
 
-/* Last error code of the shared handle (TMJLITE_ERR_*), or 0. The error slot
- * belongs to the handle: with several threads failing at once the most
- * recent error wins, so read it right after the call that failed. (ABI 2+) */
+/* Last error code for the calling thread (TMJLITE_ERR_*), or 0. Since 0.7.1
+ * the error slot is per thread, like the message: a call that succeeds on
+ * another thread does not clear it. (ABI 2+) */
 int32_t tmjlite_errcode_shared(const TmjSharedDb *db);
 
 /* ---- Shadow (git-merge) API ---- */

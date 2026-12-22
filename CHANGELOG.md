@@ -11,6 +11,34 @@ versão do engine em que saiu.
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-22
+
+Dois defeitos achados pelo Destroyer na 0.7.1, depois que a bateria ganhou o ataque `index` (consultas por índice contra a mesma consulta sem índice).
+
+### Corrigido
+- **Panic ao dividir um nó interno do B+tree** (`range end index … out of range`) num índice com chaves de tamanhos muito diferentes, por exemplo textos de poucos bytes misturados com textos perto do limite de 1024. É o mesmo defeito que a 0.7.1 corrigiu nas folhas, agora no nível de cima da árvore.
+- **Comparação de faixa com NULL devolvia linhas quando havia índice.** `WHERE a >= NULL` ou `a > NULL`, por literal ou por parâmetro, não casa linha nenhuma; pelo índice devolvia todas as linhas com `a` preenchido. Sem índice o resultado já estava certo.
+
+### Mudado
+- **A release não roda mais o job de relatório de testes.** A GitHub Release, o espelho público, o apt e o Homebrew saem assim que os builds terminam. `TEST-REPORT.md` e `test-report.json` deixam de ser anexados; `scripts/test-report.py` continua disponível para rodar à parte.
+
+### Documentação
+- Página nova na landing, **Histórico de qualidade**: o que o Destroyer achou em cada versão, como reproduzir, a causa e a correção, e os benchmarks medidos.
+
+## [0.7.1] - 2026-12-22
+
+Correções achadas pelo Destroyer (bateria de ataques contra o driver publicado) na 0.7.0.
+
+### Corrigido
+- **Consulta por faixa em índice composto devolvia menos linhas.** `WHERE a >= x` sobre um índice `(a, b)` pulava as linhas com `a = x` e NULL (ou BOOL) na coluna seguinte. Os dados gravados estavam certos; só a consulta pelo índice errava.
+- **Panic ao dividir uma folha do B+tree** (`range end index … out of range`) quando uma linha grande entrava no meio de uma folha com linhas de tamanhos muito diferentes.
+- **Banco que não reabria depois de um kill durante a criação** (`page file has no catalog`). Um arquivo que ficou só com o cabeçalho inicial é terminado na abertura seguinte.
+- **Valor grande demais para um índice, dentro de transação, desfazia a transação inteira** e o erro saía numa instrução posterior. Agora só o INSERT, UPDATE ou upsert culpado falha (`key length … exceeds maximum 1024`) e a transação continua.
+- **Thread que termina com transação aberta pela API por thread travava o escritor** até o banco ser fechado. A transação é desfeita quando a thread acaba.
+- **Escritas falhavam com `dup failed: Too many open files`** quando o processo esgotava os descritores (muitos cursores abertos). O commit não depende mais de um descritor novo; abrir mais cursores continua limitado pelo sistema.
+- **Erro sem mensagem (`unknown error`) no handle compartilhado sob concorrência.** O último erro de `tmjlite_errmsg_shared` / `tmjlite_errcode_shared` passa a ser por thread: o sucesso de outra thread não apaga mais o erro da sua.
+- **Infinito e NaN em parâmetros eram gravados como NULL** nos drivers Rust e Node. A FFI aceita `{"$float": "inf" | "-inf" | "nan"}` na lista de parâmetros e os dois drivers passam a enviar assim. Um driver novo com lib nativa anterior à 0.7.1 recebe erro em vez de gravar NULL.
+
 ## [0.7.0] - 2026-12-22
 
 ### Segurança
@@ -962,7 +990,8 @@ escrita auto-commitada custava ~400 ms num banco de 13 MB.
 - **Crítico:** comparação entre tipos distintos avaliava como igual, e
   `UPDATE`/`DELETE … WHERE id = <uuid>` atingia a tabela inteira.
 
-[Unreleased]: https://github.com/TMJacometti/TMJPlatform/compare/v0.6.3...HEAD
+[Unreleased]: https://github.com/TMJacometti/TMJPlatform/compare/v0.7.2...HEAD
+[0.7.2]: https://github.com/TMJacometti/TMJPlatform/compare/v0.7.1...v0.7.2
 [0.6.3]: https://github.com/TMJacometti/TMJPlatform/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/TMJacometti/TMJPlatform/compare/v0.6.0...v0.6.2
 [0.6.0]: https://github.com/TMJacometti/TMJPlatform/compare/v0.5.1...v0.6.0
